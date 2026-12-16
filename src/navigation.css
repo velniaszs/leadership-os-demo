@@ -1,0 +1,446 @@
+:root {
+  --surface: #fff;
+  --rail: #f0f0f1;
+  --track: #e3e3e5;
+  --lift: 0 1px 4px #18163314, inset 0 0 0 1px #1816330b;
+  --glide: 360ms cubic-bezier(0.22, 0.9, 0.24, 1.12);
+}
+aside {
+  background: var(--rail);
+  border: 0;
+  overflow: visible;
+  z-index: 2;
+  gap: 18px;
+}
+aside .brand {
+  margin-bottom: 8px;
+}
+aside .pinned {
+  margin: 0;
+  min-height: 0;
+  overflow: auto;
+  border-color: var(--track);
+  padding-top: 16px;
+}
+.pinned button,
+aside nav button {
+  border-radius: 30px;
+  color: var(--ink);
+}
+aside nav,
+.theme-slider {
+  isolation: isolate;
+  display: grid;
+  position: relative;
+  flex: none;
+}
+aside nav {
+  grid-auto-rows: 50px;
+}
+aside nav button {
+  margin: 0;
+  padding: 0 10px;
+  gap: 10px;
+  font-size: 13px;
+}
+aside nav button[aria-current] {
+  background: none;
+  color: var(--purple);
+}
+aside nav::before,
+.theme-slider::before {
+  content: '';
+  position: absolute;
+  inset: 2px 0 auto;
+  height: 46px;
+  z-index: -1;
+  background: var(--surface);
+  box-shadow: var(--lift);
+  border-radius: 30px;
+  transform: translateY(calc(50px * var(--slot)));
+  transition:
+    transform var(--glide),
+    background 0.25s;
+}
+.account {
+  margin-top: auto;
+  position: relative;
+  flex: none;
+}
+.theme-slider {
+  grid-template-columns: 1fr 1fr;
+  padding: 3px;
+  border-radius: 30px;
+  background: var(--track);
+}
+.theme-slider button {
+  justify-content: center;
+  color: var(--muted);
+  gap: 5px;
+  padding: 7px 0;
+  font-size: 13px;
+  background: none;
+}
+.theme-slider button[aria-pressed='true'] {
+  color: var(--ink);
+}
+.theme-slider::before {
+  inset: 3px auto 3px 3px;
+  width: calc(50% - 3px);
+  height: auto;
+  transform: none;
+}
+[data-theme='dark'] .theme-slider::before {
+  transform: translateX(100%);
+}
+.account .profile {
+  display: flex;
+  width: 100%;
+  text-align: left;
+  margin-top: 9px;
+  padding: 8px 4px;
+  gap: 8px;
+  border-radius: 25px;
+}
+.profile small {
+  font-size: 11px;
+  margin: 0;
+}
+.profile svg {
+  transition: transform var(--glide);
+}
+.profile[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+.account .avatar {
+  color: white;
+  background: linear-gradient(145deg, #7474e2, #01018d);
+  box-shadow:
+    0 0 0 2px var(--surface),
+    0 2px 5px #0002;
+}
+.profile-panel {
+  position: absolute;
+  bottom: 62px;
+  left: 0;
+  width: min(264px, 92vw);
+  max-height: calc(100dvh - 110px);
+  overflow: auto;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  box-shadow:
+    0 16px 50px #19173520,
+    0 3px 8px #1917350a;
+  padding: 10px;
+  transform-origin: bottom left;
+  transition:
+    transform var(--glide),
+    opacity 0.2s,
+    visibility 0.22s;
+}
+.profile-panel[inert] {
+  transform: translateY(12px) scale(0.92, 0.8);
+  opacity: 0;
+  visibility: hidden;
+}
+.profile-panel .source {
+  border-radius: 16px;
+  gap: 12px;
+}
+.profile-panel .theme-slider {
+  display: none;
+}
+.profile-panel .eyebrow {
+  padding: 16px 12px 6px;
+}
+.profile-panel > button {
+  width: 100%;
+  padding: 11px 14px;
+  border-radius: 25px;
+}
+.profile-panel > button[aria-pressed='true'] {
+  color: var(--purple);
+  background: var(--rail);
+}
+.profile-panel button svg + svg {
+  margin-left: auto;
+}
+.profile-panel .secondary {
+  margin-top: 10px;
+  border-color: var(--track);
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --surface: #202126;
+  --rail: #191a1e;
+  --track: #303137;
+  --ink: #f0f0f1;
+  --muted: #b8b8b9;
+  --purple: #adadff;
+  --line: #393a40;
+  --lift: 0 2px 5px #0002, inset 0 0 0 1px #ffffff18;
+  background: #131418;
+  color: var(--ink);
+}
+:root,
+.card,
+aside,
+header,
+dialog {
+  transition:
+    background-color 0.26s,
+    color 0.22s;
+}
+[data-theme='dark']
+  :is(.card, header, dialog, .search, form input, form select, textarea, .tools label, select option) {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--line);
+}
+[data-theme='dark'] :is(.box, .source, .actions, .count, .tag:not(.red, .violet)) {
+  background: var(--track);
+  color: var(--ink);
+}
+[data-theme='dark'] :is(.drawer p, .guide small, .weeks, .pinned .eyebrow) {
+  color: var(--muted);
+}
+[data-theme='dark'] :is(.guide, .active, .violet, .tools .switch, button:not(.primary):hover, a:hover) {
+  background: #29294d;
+  color: #d6d6ff;
+}
+[data-theme='dark'] .guide.complete {
+  background: #164437;
+  color: #adf4d3;
+}
+[data-theme='dark'] .actions h3 {
+  color: var(--purple);
+}
+[data-theme='dark'] .hero {
+  background-color: #2b2642;
+  background-blend-mode: soft-light;
+}
+[data-theme='dark'] .hero :is(h1, p, .eyebrow) {
+  color: #f2edff;
+}
+[data-theme='dark'] .hero button {
+  background: #3939d4;
+}
+[data-theme='dark'] .trend path {
+  stroke: var(--line);
+}
+[data-theme='dark'] [role='alert'] {
+  color: #ffadad;
+}
+@media (max-width: 960px) {
+  aside {
+    position: relative;
+    gap: 6px;
+  }
+  aside .brand,
+  .account .profile,
+  .account {
+    margin: 0;
+  }
+  .account > .theme-slider,
+  .profile > .grow,
+  .profile > svg {
+    display: none;
+  }
+  .account .profile {
+    padding: 3px;
+  }
+  .profile-panel .theme-slider {
+    display: grid;
+    margin-top: 10px;
+  }
+  .profile-panel {
+    inset: calc(100% + 10px) 0 auto auto;
+    transform-origin: top right;
+  }
+  .profile-panel[inert] {
+    transform: translateY(-10px) scale(0.92, 0.8);
+  }
+  aside nav {
+    grid-template-columns: repeat(var(--total), 1fr);
+    grid-auto-rows: 46px;
+  }
+  aside nav button {
+    justify-content: center;
+    font-size: 12px;
+    gap: 5px;
+  }
+  aside nav::before {
+    height: 42px;
+    width: calc(100% / var(--total));
+    transform: translateX(calc(100% * var(--slot)));
+  }
+  aside nav .count {
+    display: none;
+  }
+}
+@media (max-width: 540px) {
+  aside .brand {
+    display: none;
+  }
+  aside nav {
+    flex: 1;
+    grid-auto-rows: 54px;
+  }
+  aside nav button {
+    padding: 0;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 11px;
+  }
+  aside nav::before {
+    height: 50px;
+    border-radius: 18px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  aside nav::before,
+  .theme-slider::before,
+  :root,
+  .card,
+  aside,
+  header,
+  dialog,
+  .profile-panel,
+  .profile svg {
+    transition: none;
+  }
+}
+@supports (appearance: base-select) and selector(::picker(select)) {
+  select,
+  select::picker(select) {
+    appearance: base-select;
+  }
+  .tools label {
+    position: relative;
+    border-radius: 24px;
+    padding: 0;
+    transition:
+      background-color 0.2s,
+      box-shadow 0.2s;
+  }
+  .tools label > :is(svg, .dot) {
+    position: absolute;
+    left: 12px;
+    pointer-events: none;
+  }
+  .tools select {
+    padding: 8px 12px 8px 33px;
+    border-radius: inherit;
+    gap: 9px;
+  }
+  .tools .switch select {
+    padding-left: 26px;
+  }
+  .tools label:has(select:open) {
+    background: var(--rail);
+    color: var(--ink);
+    box-shadow: var(--lift);
+  }
+  form select {
+    display: flex;
+    align-items: center;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  select::picker-icon {
+    content: '';
+    flex: none;
+    width: 6px;
+    height: 6px;
+    margin: 4px 2px 0 auto;
+    border: solid currentColor;
+    border-width: 0 1.6px 1.6px 0;
+    transform: rotate(45deg);
+    transition: transform var(--glide);
+  }
+  select:open::picker-icon {
+    transform: translateY(3px) rotate(225deg);
+  }
+  select::picker(select) {
+    background: var(--surface);
+    color: var(--ink);
+    font: inherit;
+    min-width: min(174px, 90vw);
+    max-width: min(390px, 92vw);
+    max-height: min(340px, 48dvh);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    padding: 6px;
+    margin-block: 7px;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    box-shadow:
+      0 14px 36px #11122c21,
+      0 2px 5px #11122c0b;
+    opacity: 0;
+    transform: translateY(-5px) scale(0.97);
+    transition:
+      opacity 0.16s,
+      transform var(--glide),
+      display 0.17s allow-discrete,
+      overlay 0.17s allow-discrete;
+  }
+  select:open::picker(select) {
+    opacity: 1;
+    transform: none;
+  }
+  @starting-style {
+    select:open::picker(select) {
+      opacity: 0;
+      transform: translateY(-5px) scale(0.97);
+    }
+  }
+  select option,
+  [data-theme='dark'] select option {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    padding: 10px 13px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    border-radius: 14px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    background: transparent;
+    color: var(--ink);
+    transition: background-color 0.15s;
+  }
+  select option::checkmark {
+    order: 1;
+    margin-left: auto;
+    color: var(--purple);
+  }
+  select option:is(:hover, :focus-visible),
+  [data-theme='dark'] select option:is(:hover, :focus-visible) {
+    background: var(--rail);
+    outline-offset: -3px;
+  }
+  select option:checked,
+  [data-theme='dark'] select option:checked {
+    background: color-mix(in srgb, var(--purple) 10%, var(--surface));
+    color: var(--purple);
+    font-weight: 650;
+  }
+  @media (max-width: 740px) {
+    .tools select {
+      padding: 7px 10px;
+    }
+    .tools .switch select {
+      padding-left: 23px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    select::picker(select),
+    select::picker-icon {
+      transition: none;
+    }
+  }
+}
