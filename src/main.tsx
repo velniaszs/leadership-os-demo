@@ -12,6 +12,7 @@ import {
   CircleCheck,
   Clock3,
   Database,
+  ExternalLink,
   LayoutGrid,
   Library,
   Mountain,
@@ -38,6 +39,7 @@ import {
   modes,
   suggestion,
   type Action,
+  type Resource,
   type Workspace,
   type Mode,
 } from './model'
@@ -45,9 +47,16 @@ import './style.css'
 import './navigation.css'
 import { ProfileMenu } from './components/ProfileMenu'
 import { Actions } from './components/Actions'
-import { resources } from './resources'
-import type { Resource } from './model'
+import { Personal, ReportCheck } from './components/Personal'
+import type { Connection } from './integrations/microsoft'
 import { Guide } from './components/Guide'
+
+async function request(path: string, options?: RequestInit) {
+  const response = await fetch('/api/' + path, options)
+  const body = await response.json()
+  if (!response.ok) throw Error(String(body))
+  return body
+}
 
 function Trend() {
   const [index, select] = useState(5)
@@ -97,9 +106,9 @@ function Trend() {
 }
 
 type Selection = { source: string; action?: Action; create?: boolean }
-const pages = { Today: Sunrise, Decisions: BookOpen, Resources: Library }
+const pages = { Today: Sunrise, Decisions: BookOpen, 'Microsoft 365': CalendarDays, Resources: Library }
 type Page = keyof typeof pages
-const short = (name: string) => (name === team ? 'Team capacity' : name)
+const short = (name: string) => name
 function Badge({ name }: { name: string }) {
   const Icon =
     name === cost ? ChartNoAxesColumn : name === team ? Users : name === home ? BriefcaseBusiness : LayoutGrid
@@ -112,11 +121,17 @@ function Badge({ name }: { name: string }) {
   )
 }
 
-function App() {
-  const [state, setState] = useState<Workspace>(
-    () => JSON.parse(localStorage.getItem('leadership-lab') ?? 'null') ?? initial,
-  )
-  const visiblePages = Object.keys(pages) as Page[]
+function App({
+  resources,
+  saved,
+}: {
+  resources: Resource[]
+  saved: { data: Workspace | null; revision: number }
+}) {
+  const [state, setState] = useState(saved.data ?? initial)
+  const [revision, setRevision] = useState(saved.revision)
+  const [personal, setPersonal] = useState(false)
+  const [connection, setConnection] = useState<Connection>()
   const [page, go] = useState<Page>('Today')
   const [today, setToday] = useState(start)
   const [mode, setMode] = useState<Mode>('Sample summary')
@@ -135,8 +150,13 @@ function App() {
     setBusy(true)
     setError('')
     try {
-      localStorage.setItem('leadership-lab', JSON.stringify(data))
+      const result = await request('demo', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ revision, data }),
+      })
       setState(data)
+      setRevision(result.revision)
       open(undefined)
       notify(message)
     } catch (e) {
@@ -151,6 +171,15 @@ function App() {
     showClosed(false)
     window.scrollTo(0, 0)
   }
+  function switchWorkspace(next: boolean) {
+    setPersonal(next)
+    navigate(next ? 'Microsoft 365' : 'Today')
+    notify('')
+    setError('')
+  }
+  const visiblePages = (Object.keys(pages) as Page[]).filter((p) =>
+    personal ? p === 'Microsoft 365' || p === 'Resources' : p !== 'Microsoft 365',
+  )
   const pending = state.actions.filter((a) => !a.outcome).sort((a, b) => a.due.localeCompare(b.due))
   const current = mode === 'Sample summary' && today <= shift(start, 7)
   const due = [cost, ...Object.keys(state.reviews).filter((s) => s !== cost)].filter(
@@ -239,52 +268,75 @@ function App() {
             )
           })}
         </nav>
-        <div className="pinned">
-          <div className="eyebrow">Pinned</div>
-          {pins.map((n) => (
-            <button key={n} onClick={() => open({ source: n })}>
-              <Badge name={n} />
-              {short(n)}
+        {!personal && (
+          <div className="pinned">
+            <div className="eyebrow">Pinned</div>
+            {pins.map((n) => (
+              <button key={n} onClick={() => open({ source: n })}>
+                <Badge name={n} />
+                {short(n)}
+              </button>
+            ))}
+            <button onClick={() => navigate('Resources')}>
+              <Plus size={16} />
+              Manage pins
             </button>
-          ))}
-          <button onClick={() => navigate('Resources')}>
-            <Plus size={16} />
-            Manage pins
-          </button>
-        </div>
-        <ProfileMenu resources={() => navigate('Resources')} />
+          </div>
+        )}
+        <ProfileMenu
+          personal={personal}
+          switchWorkspace={switchWorkspace}
+          resources={() => navigate('Resources')}
+        />
       </aside>
       <main>
         <header>
           <b>{page}</b>
           <div className="tools">
-            <a href="./">Priority board</a>
-            <label>
-              <Database size={15} />
+            {!personal && (
+              <>
+                <label>
+                  <Database size={15} />
+                  <select
+                    aria-label="Northwind access scenario"
+                    title="Northwind access scenario"
+                    value={mode}
+                    onChange={(e) => setMode(modes[e.target.selectedIndex])}
+                  >
+                    {modes.map((m) => (
+                      <option key={m}>{m}</option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  <CalendarDays size={15} />
+                  <select aria-label="Demo date" value={today} onChange={(e) => setToday(e.target.value)}>
+                    {[0, 1, 3, 10].map((d) => (
+                      <option value={shift(start, d)} key={d}>
+                        {format(shift(start, d))}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </>
+            )}
+            <label className="switch">
+              <span className="dot" />
               <select
-                aria-label="Northwind access scenario"
-                title="Northwind access scenario"
-                value={mode}
-                onChange={(e) => setMode(modes[e.target.selectedIndex])}
+                aria-label="Workspace"
+                value={personal ? 'Personal' : 'Demo'}
+                onChange={(e) => switchWorkspace(e.target.value === 'Personal')}
               >
-                {modes.map((m) => (
-                  <option key={m}>{m}</option>
-                ))}
-              </select>
-            </label>
-            <label>
-              <CalendarDays size={15} />
-              <select aria-label="Demo date" value={today} onChange={(e) => setToday(e.target.value)}>
-                {[0, 1, 3, 10].map((d) => (
-                  <option value={shift(start, d)} key={d}>
-                    {format(shift(start, d))}
-                  </option>
-                ))}
+                <option value="Demo">Demo mode</option>
+                <option value="Personal">Personal</option>
               </select>
             </label>
           </div>
         </header>
         <div className="content" key={page}>
+          {personal && page === 'Microsoft 365' && (
+            <Personal connection={connection} setConnection={setConnection} />
+          )}
           {error && <p role="alert">{error}</p>}
           {page === 'Today' && (
             <>
@@ -406,7 +458,11 @@ function App() {
               <h1>
                 Resources <span className="count">{matches.length}</span>
               </h1>
-              <p>Demo reports only. Pin a resource to add it to Today.</p>
+              <p>
+                {personal
+                  ? 'Open original sources or check Power BI metadata with a connected account.'
+                  : 'Demo reports only. Pin a resource to add it to Today.'}
+              </p>
               <label className="search">
                 <Search size={18} />
                 <input
@@ -428,40 +484,50 @@ function App() {
                         </small>
                       </span>
                       <span className="tag">
-                        {r.dynamic ? 'IDs required' : r.name === cost ? mode : 'View only'}
+                        {r.dynamic
+                          ? 'IDs required'
+                          : personal
+                            ? 'Unverified'
+                            : r.name === cost
+                              ? mode
+                              : 'View only'}
                       </span>
                       <ChevronRight size={16} />
                     </button>
-                    <button
-                      disabled={busy}
-                      className="pin"
-                      title={`${pins.includes(r.name) ? 'Unpin' : 'Pin'} ${r.name}`}
-                      onClick={() =>
-                        update(
-                          {
-                            ...state,
-                            pins: pins.includes(r.name)
-                              ? pins.filter((p) => p !== r.name)
-                              : [...pins, r.name],
-                          },
-                          'Pins updated',
-                        )
-                      }
-                    >
-                      <Pin size={17} fill={pins.includes(r.name) ? 'currentColor' : 'none'} />
-                    </button>
+                    {!personal && (
+                      <button
+                        disabled={busy}
+                        className="pin"
+                        title={`${pins.includes(r.name) ? 'Unpin' : 'Pin'} ${r.name}`}
+                        onClick={() =>
+                          update(
+                            {
+                              ...state,
+                              pins: pins.includes(r.name)
+                                ? pins.filter((p) => p !== r.name)
+                                : [...pins, r.name],
+                            },
+                            'Pins updated',
+                          )
+                        }
+                      >
+                        <Pin size={17} fill={pins.includes(r.name) ? 'currentColor' : 'none'} />
+                      </button>
+                    )}
                   </div>
                 ))}
                 {!matches.length && <p className="pad">No matching resources.</p>}
               </section>
             </>
           )}
-          <footer>Demo workspace · Synthetic data · Scripted coach · Saved on this device</footer>
+          {!personal && (
+            <footer>Demo workspace · Synthetic data · Scripted coach · Saved on this device</footer>
+          )}
         </div>
       </main>
       {selected && (
         <Detail
-          {...{ selected, resources, state, today, mode, busy, error, update }}
+          {...{ selected, resources, state, personal, today, mode, busy, error, update, connection }}
           close={() => open(undefined)}
         />
       )}
@@ -476,9 +542,11 @@ function App() {
 }
 
 type DetailProps = {
+  connection?: Connection
   selected: Selection
   resources: Resource[]
   state: Workspace
+  personal: boolean
   today: string
   mode: Mode
   busy: boolean
@@ -486,7 +554,19 @@ type DetailProps = {
   update: (data: Workspace, message: string) => void
   close: () => void
 }
-function Detail({ selected, resources, state, today, mode, busy, error, update, close }: DetailProps) {
+function Detail({
+  connection,
+  selected,
+  resources,
+  state,
+  personal,
+  today,
+  mode,
+  busy,
+  error,
+  update,
+  close,
+}: DetailProps) {
   const dialog = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const el = dialog.current!
@@ -508,6 +588,7 @@ function Detail({ selected, resources, state, today, mode, busy, error, update, 
   const [next, schedule] = useState(shift(today, 3))
   const facts = evidence(source, mode, today)
   const review = state.reviews[source]
+  const link = r?.dynamic ? resources.find((v) => v.name === home)?.url : r?.url
   const blocked = source === cost && mode === 'No access'
   return (
     <dialog
@@ -519,7 +600,9 @@ function Detail({ selected, resources, state, today, mode, busy, error, update, 
     >
       <div className="drawer">
         <div className="between">
-          <div className="eyebrow">{stage === 'draft' ? 'Decision journal' : 'Demo · Review'}</div>
+          <div className="eyebrow">
+            {personal ? 'Personal' : stage === 'draft' ? 'Decision journal' : 'Demo · Review'}
+          </div>
           <button onClick={close} aria-label="Close">
             <X />
           </button>
@@ -527,7 +610,7 @@ function Detail({ selected, resources, state, today, mode, busy, error, update, 
         <h2>
           {selected.create
             ? 'New decision'
-            : (action?.title ?? (source === cost ? 'Northwind cost review' : source))}
+            : (action?.title ?? (source === cost && !personal ? 'Northwind cost review' : source))}
         </h2>
         {error && <p role="alert">{error}</p>}
         {stage !== 'draft' && (
@@ -537,179 +620,195 @@ function Detail({ selected, resources, state, today, mode, busy, error, update, 
               <div>
                 <b>{source}</b>
                 <small>
-                  {r?.system} · {source === cost ? mode : 'View only'}
+                  {r?.system} · {personal ? 'Unverified' : source === cost ? mode : 'View only'}
                 </small>
               </div>
             </div>
             {r?.dynamic && <p>Verified deal and customer IDs required. Use Opportunity hub instead.</p>}
-            <>
-              <p>{facts}</p>
-              {action && (
-                <p>
-                  {action.owner} · Due {action.due}
-                </p>
-              )}
-              {stage === 'details' && (
-                <>
-                  {!blocked && (
-                    <button className="link" onClick={() => showReport(!report)}>
-                      {report
-                        ? 'Close mock report'
-                        : r?.dynamic
-                          ? 'Open mock Opportunity hub'
-                          : 'Open mock report'}
-                      <ArrowUpRight size={16} />
-                    </button>
-                  )}
-                  {report && (
-                    <div className="box">
-                      <b>Mock · {r?.dynamic ? home : source}</b>
-                      <p>{r?.purpose}</p>
-                      {source === cost && mode === 'Sample summary' && today <= shift(start, 7) ? (
-                        <Trend />
-                      ) : (
-                        <p>Viewer simulation only. No data transferred.</p>
-                      )}
-                    </div>
-                  )}
-                  {action?.outcome ? (
-                    <div className="box">
-                      <b>Outcome</b>
-                      <p>{action.outcome}</p>
-                    </div>
-                  ) : (
-                    <>
-                      <Actions
-                        source={source}
-                        action={action}
-                        today={today}
-                        facts={facts}
-                        comparable={source === cost && mode === 'Sample summary' && today <= shift(start, 7)}
-                      />
-                      <button className="primary wide" onClick={() => setStage('preview')}>
-                        <Sparkles size={17} />
-                        Ask Pip · Demo
+            {personal ? (
+              <>
+                <p>{r?.purpose}</p>
+                {r && <ReportCheck resource={r} connection={connection} />}
+                {link ? (
+                  <a href={link} target="_blank" rel="noopener noreferrer">
+                    Open {r?.dynamic ? home : 'original'} <ExternalLink size={16} />
+                  </a>
+                ) : (
+                  <p>No approved destination.</p>
+                )}
+              </>
+            ) : (
+              <>
+                <p>{facts}</p>
+                {action && (
+                  <p>
+                    {action.owner} · Due {action.due}
+                  </p>
+                )}
+                {stage === 'details' && (
+                  <>
+                    {!blocked && (
+                      <button className="link" onClick={() => showReport(!report)}>
+                        {report
+                          ? 'Close mock report'
+                          : r?.dynamic
+                            ? 'Open mock Opportunity hub'
+                            : 'Open mock report'}
+                        <ArrowUpRight size={16} />
                       </button>
-                      <button className="secondary wide" onClick={() => setStage('draft')}>
-                        {action ? 'Edit decision' : 'Record decision'}
-                      </button>
-                      {action && (
-                        <form
-                          onSubmit={(e) => {
-                            e.preventDefault()
-                            update(
-                              {
-                                ...state,
-                                actions: state.actions.map((a) =>
-                                  a.id === action.id ? { ...a, outcome: outcome.trim() } : a,
-                                ),
-                              },
-                              'Decision closed',
-                            )
-                          }}
-                        >
-                          <h3>Record outcome</h3>
-                          <textarea
-                            required
-                            maxLength={600}
-                            value={outcome}
-                            onChange={(e) => record(e.target.value)}
-                            placeholder="What happened?"
-                          />
-                          <button className="secondary" disabled={busy || !outcome.trim()}>
-                            <Check size={16} />
-                            Close decision
-                          </button>
-                        </form>
-                      )}
-                    </>
-                  )}
-                  {!action && (
-                    <form
-                      onSubmit={(e) => {
-                        e.preventDefault()
-                        update(
-                          {
-                            ...state,
-                            reviews: {
-                              ...state.reviews,
-                              [source]: { date: blocked ? review?.date || '' : today, next },
-                            },
-                          },
-                          blocked ? 'Reminder scheduled' : 'Review saved',
-                        )
-                      }}
-                    >
-                      <h3>{blocked ? 'Remind me later' : 'Review schedule'}</h3>
-                      {review && (
-                        <p>
-                          {review.date && `Last reviewed ${review.date} · `}Next {review.next}
-                        </p>
-                      )}
-                      <label>
-                        Next review
-                        <input
-                          type="date"
-                          required
-                          min={shift(today, 1)}
-                          value={next}
-                          onChange={(e) => schedule(e.target.value)}
+                    )}
+                    {report && (
+                      <div className="box">
+                        <b>Mock · {r?.dynamic ? home : source}</b>
+                        <p>{r?.purpose}</p>
+                        {source === cost && mode === 'Sample summary' && today <= shift(start, 7) ? (
+                          <Trend />
+                        ) : (
+                          <p>Viewer simulation only. No data transferred.</p>
+                        )}
+                      </div>
+                    )}
+                    {action?.outcome ? (
+                      <div className="box">
+                        <b>Outcome</b>
+                        <p>{action.outcome}</p>
+                      </div>
+                    ) : (
+                      <>
+                        <Actions
+                          source={source}
+                          action={action}
+                          today={today}
+                          facts={facts}
+                          comparable={
+                            source === cost && mode === 'Sample summary' && today <= shift(start, 7)
+                          }
                         />
-                      </label>
-                      <button className="secondary" disabled={busy}>
-                        {blocked ? 'Schedule reminder' : 'Mark reviewed & schedule'}
-                      </button>
-                    </form>
-                  )}
-                </>
-              )}
-              {stage === 'preview' && (
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault()
-                    setStage('reply')
-                  }}
-                >
-                  <h3>Preview context</h3>
-                  <p>
-                    Only the source, evidence and selected decision above are in scope. Scripted locally;
-                    nothing is sent to an AI service.
-                  </p>
-                  <label>
-                    Question
-                    <textarea required value={question} onChange={(e) => ask(e.target.value)} />
-                  </label>
-                  <button disabled={!question.trim()} className="primary">
-                    Run demo coach <Sparkles size={16} />
-                  </button>
-                  <button type="button" onClick={() => setStage('details')}>
-                    Cancel
-                  </button>
-                </form>
-              )}
-              {stage === 'reply' && (
-                <div className="box">
-                  <b>Scripted coach</b>
-                  <p>{question}</p>
-                  <p>
-                    {source === cost && mode === 'Sample summary' && today <= shift(start, 7)
-                      ? 'The gap widened, but the figures do not explain why. Check whether scope, effort or billing timing changed.'
-                      : 'There is not enough current, comparable evidence to explain a change. Verify the facts with the owner first.'}
-                  </p>
-                  <p>{suggestion(source)}.</p>
-                  <button
-                    className="primary"
-                    onClick={() => {
-                      edit(suggestion(source))
-                      setStage('draft')
+                        <button className="primary wide" onClick={() => setStage('preview')}>
+                          <Sparkles size={17} />
+                          Ask Copilot · Demo
+                        </button>
+                        <button className="secondary wide" onClick={() => setStage('draft')}>
+                          {action ? 'Edit decision' : 'Record decision'}
+                        </button>
+                        {action && (
+                          <form
+                            onSubmit={(e) => {
+                              e.preventDefault()
+                              update(
+                                {
+                                  ...state,
+                                  actions: state.actions.map((a) =>
+                                    a.id === action.id ? { ...a, outcome: outcome.trim() } : a,
+                                  ),
+                                },
+                                'Decision closed',
+                              )
+                            }}
+                          >
+                            <h3>Record outcome</h3>
+                            <textarea
+                              required
+                              maxLength={600}
+                              value={outcome}
+                              onChange={(e) => record(e.target.value)}
+                              placeholder="What happened?"
+                            />
+                            <button className="secondary" disabled={busy || !outcome.trim()}>
+                              <Check size={16} />
+                              Close decision
+                            </button>
+                          </form>
+                        )}
+                      </>
+                    )}
+                    {!action && (
+                      <form
+                        onSubmit={(e) => {
+                          e.preventDefault()
+                          update(
+                            {
+                              ...state,
+                              reviews: {
+                                ...state.reviews,
+                                [source]: { date: blocked ? review?.date || '' : today, next },
+                              },
+                            },
+                            blocked ? 'Reminder scheduled' : 'Review saved',
+                          )
+                        }}
+                      >
+                        <h3>{blocked ? 'Remind me later' : 'Review schedule'}</h3>
+                        {review && (
+                          <p>
+                            {review.date && `Last reviewed ${review.date} · `}Next {review.next}
+                          </p>
+                        )}
+                        <label>
+                          Next review
+                          <input
+                            type="date"
+                            required
+                            min={shift(today, 1)}
+                            value={next}
+                            onChange={(e) => schedule(e.target.value)}
+                          />
+                        </label>
+                        <button className="secondary" disabled={busy}>
+                          {blocked ? 'Schedule reminder' : 'Mark reviewed & schedule'}
+                        </button>
+                      </form>
+                    )}
+                  </>
+                )}
+                {stage === 'preview' && (
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault()
+                      setStage('reply')
                     }}
                   >
-                    {action ? 'Draft revised decision' : 'Draft decision'}
-                  </button>
-                  <button onClick={() => setStage('details')}>Back</button>
-                </div>
-              )}
-            </>
+                    <h3>Preview context</h3>
+                    <p>
+                      Only the source, evidence and selected decision above are in scope. Scripted locally;
+                      nothing is sent to an AI service.
+                    </p>
+                    <label>
+                      Question
+                      <textarea required value={question} onChange={(e) => ask(e.target.value)} />
+                    </label>
+                    <button disabled={!question.trim()} className="primary">
+                      Run demo coach <Sparkles size={16} />
+                    </button>
+                    <button type="button" onClick={() => setStage('details')}>
+                      Cancel
+                    </button>
+                  </form>
+                )}
+                {stage === 'reply' && (
+                  <div className="box">
+                    <b>Scripted coach</b>
+                    <p>{question}</p>
+                    <p>
+                      {source === cost && mode === 'Sample summary' && today <= shift(start, 7)
+                        ? 'The gap widened, but the figures do not explain why. Check whether scope, effort or billing timing changed.'
+                        : 'There is not enough current, comparable evidence to explain a change. Verify the facts with the owner first.'}
+                    </p>
+                    <p>{suggestion(source)}.</p>
+                    <button
+                      className="primary"
+                      onClick={() => {
+                        edit(suggestion(source))
+                        setStage('draft')
+                      }}
+                    >
+                      {action ? 'Draft revised decision' : 'Draft decision'}
+                    </button>
+                    <button onClick={() => setStage('details')}>Back</button>
+                  </div>
+                )}
+              </>
+            )}
           </>
         )}
         {stage === 'draft' && (
@@ -771,13 +870,17 @@ function Detail({ selected, resources, state, today, mode, busy, error, update, 
 }
 
 const root = createRoot(document.getElementById('root')!)
-if (!new URLSearchParams(location.search).has('lab')) {
+if (location.hash === '#teaser') {
   import('./teaser/Teaser')
     .then(({ Teaser }) => root.render(<Teaser />))
     .catch(() => root.render(<p role="alert">Could not open the teaser. Reload the dashboard.</p>))
 } else
-  root.render(
-    <StrictMode>
-      <App />
-    </StrictMode>,
-  )
+  Promise.all([request('resources'), request('demo')])
+    .then(([resources, saved]) => {
+      root.render(
+        <StrictMode>
+          <App resources={resources} saved={saved} />
+        </StrictMode>,
+      )
+    })
+    .catch((error) => root.render(<p role="alert">Unable to open local workspace: {String(error)}</p>))

@@ -689,8 +689,7 @@ form button,
   }
   .hero {
     background-position: 70% center;
-    background-image:
-      linear-gradient(90deg, #f0f0f1fa, #f0f0f1ba 43%, transparent 85%), url(./assets/dawn.svg);
+    background-image: linear-gradient(90deg, #f0f0f1fa, #f0f0f1ba 43%, transparent 85%), url(./assets/dawn.svg);
     padding: 24px 18px;
   }
   .hero h1 {

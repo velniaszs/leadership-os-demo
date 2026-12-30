@@ -4,6 +4,7 @@ export type Resource = {
   system: string
   purpose: string
   priority: string
+  url: string | null
   dynamic: boolean
 }
 export type Action = {

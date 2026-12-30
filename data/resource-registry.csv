@@ -1,0 +1,9 @@
+Resource Name,URL,Category,Business Purpose,System of Record,Priority,URL Type
+Budget monitor,https://example.com/budget-monitor,Finance,Compare weekly spending against the agreed budget.,Sample,P1,Static
+Opportunity hub,https://example.com/opportunity-hub,Sales,Review buyers and budget and agree next steps.,Sample,P1,Static
+Team capacity,https://example.com/team-capacity,People,Plan assignments and coaching conversations.,Sample,P1,Static
+Delivery overview,https://example.com/delivery-overview,Delivery,Check project milestones and staffing.,Sample,P1,Static
+Learning tracker,https://example.com/learning-tracker,People,Review upcoming course deadlines.,Sample,P1,Static
+Account forecast,https://example.com/account-forecast,Finance,Compare the forecast with booked work.,Sample,P1,Static
+Approval queue,https://example.com/approval-queue,Delivery,Identify decisions that could block delivery.,Sample,P2,Static
+Opportunity detail,https://example.com/opportunity-detail,Sales,Review a specific opportunity once its identifiers are known.,Sample,P2,Dynamic

@@ -20,6 +20,7 @@ import {
 } from 'lucide-react'
 import { Priorities, startingCards, type Topic } from './Priorities'
 import { LoopReview } from './LoopReview'
+import { Portrait } from './Portrait'
 import { loopSnapshot, team, teaserDate, trainingTotal, type Person } from './team'
 import { format } from '../model'
 import './teaser.css'
@@ -73,7 +74,6 @@ function TrainingCount({ person }: { person: Person }) {
   )
 }
 
-import { Portrait } from './Portrait'
 function Chart({ index }: { index: number }) {
   const metric = metrics[index]
   const [month, setMonth] = useState(5)
@@ -141,7 +141,7 @@ export function Teaser() {
   const [actions, setActions] = useState<Record<number, string[]>>({})
   function coverageSource(p: Person) {
     if (p.id !== 0) return 'Sample data'
-    return coverage ? 'Manually checked' : 'Sample data'
+    return coverage ? 'Manually checked' : `Snapshot · ${loopSnapshot.date}`
   }
   function portrait(p: Person) {
     const manual = p.id === 0 && coverage
@@ -209,7 +209,7 @@ export function Teaser() {
         notes[key(t, p)] ??
           (t === 'risk'
             ? 'Jordan · 17 Dec: Ask the delivery lead to reconcile scope and effort. Review funding before approving more work.'
-            : 'Jordan · 18 Dec: Confirm buyer, budget and success criteria with Alpine. Ask Maya if he would like to co-lead discovery.'),
+            : 'Jordan · 18 Dec: Confirm buyer, budget and success criteria with Alpine. Ask Maya if they would like to co-lead discovery.'),
       )
   }
   function reset() {
@@ -259,7 +259,6 @@ export function Teaser() {
       <main>
         <header>
           <strong>Jordan’s workspace</strong>
-          <a href="?lab">Decision lab</a>
           <span className="tag violet">Teaser · Fictional scenarios</span>
           <button onClick={reset} title="Reset walkthrough">
             <RotateCcw size={15} />
@@ -338,7 +337,9 @@ export function Teaser() {
                   <TriangleAlert size={16} /> Sample training · Orange: due within 7 days · Red: overdue
                 </p>
               ) : (
-                <p>All profiles are fictional. Loop coverage measures sections filled, not performance.</p>
+                <p>
+                  Loop coverage, not performance. Maya’s ring uses a dated review; the others are examples.
+                </p>
               )}
               <div className="tabs">
                 {['All', 'Harbor', 'Summit', 'Riverside'].map((c) => (
@@ -364,7 +365,11 @@ export function Teaser() {
                         </small>
                       </span>
                     </span>
-                    {training ? <TrainingCount person={p} /> : <span>{p.focus}</span>}
+                    {training ? (
+                      <TrainingCount person={p} />
+                    ) : (
+                      <span>{p.id === 0 ? 'Private · Last 1:1 and follow-ups' : p.focus}</span>
+                    )}
                     <span className="purple">
                       {training ? 'View training' : notes[key('meeting', p)] ? 'View agenda' : 'Prepare 1:1'}{' '}
                       →
@@ -442,7 +447,9 @@ export function Teaser() {
               </section>
             </>
           )}
-          <footer>Fictional people, accounts and scenarios · No connected services</footer>
+          <footer>
+            Fictional people, accounts and scenarios
+          </footer>
         </div>
       </main>
       <dialog
@@ -459,7 +466,11 @@ export function Teaser() {
         {selected && topic && (
           <div className="drawer">
             <div className="between">
-              <span className="eyebrow">Fictional scenario</span>
+              <span className="eyebrow">
+                {topic === 'meeting' && person.id === 0
+                  ? 'Private · 1:1 preparation'
+                  : 'Illustrative scenario'}
+              </span>
               <button
                 aria-label="Close"
                 onClick={() => {

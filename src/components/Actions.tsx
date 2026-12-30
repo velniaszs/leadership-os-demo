@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { CalendarPlus, Copy, Download, FileText, MessageSquare, Sparkles } from 'lucide-react'
 import { cost, team, shift, suggestion, type Action } from '../model'
 
-export function download(filename: string, content: string, type: string) {
+function download(filename: string, content: string, type: string) {
   const url = URL.createObjectURL(new Blob([content], { type }))
   const a = document.createElement('a')
   a.href = url
@@ -35,7 +35,7 @@ function fold(line: string) {
   }
   return output
 }
-export function eventFile(title: string, text: string, when: string, minutes: number) {
+function eventFile(title: string, text: string, when: string, minutes: number) {
   const start = new Date(when)
   return [
     'BEGIN:VCALENDAR',

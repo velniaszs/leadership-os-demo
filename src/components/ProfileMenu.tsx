@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
-import { ChevronUp, Library, Moon, Sun } from 'lucide-react'
+import { ChevronUp, Library, Moon, Sun, Sunrise, CalendarDays, Check } from 'lucide-react'
 
 type Props = {
+  personal: boolean
+  switchWorkspace: (personal: boolean) => void
   resources: () => void
 }
 
-export function ProfileMenu({ resources }: Props) {
+export function ProfileMenu({ personal, switchWorkspace, resources }: Props) {
   const [dark, theme] = useState(() => localStorage.getItem('leadership-theme') === 'dark')
   const [expanded, show] = useState(false)
   const container = useRef<HTMLDivElement>(null)
@@ -68,8 +70,8 @@ export function ProfileMenu({ resources }: Props) {
       >
         <span className="avatar">J</span>
         <span className="grow">
-          <b>{'Jordan'}</b>
-          <small>{'Architect Manager'}</small>
+          <b>{personal ? 'Personal' : 'Jordan'}</b>
+          <small>{personal ? 'Microsoft 365' : 'Architect Manager'}</small>
         </span>
         <ChevronUp size={16} />
       </button>
@@ -77,11 +79,27 @@ export function ProfileMenu({ resources }: Props) {
         <div className="source">
           <span className="avatar">J</span>
           <div>
-            <b>{'Jordan'}</b>
-            <small>{'Demo · Synthetic data'}</small>
+            <b>{personal ? 'Personal workspace' : 'Jordan'}</b>
+            <small>{personal ? 'Self-only testing' : 'Demo · Synthetic data'}</small>
           </div>
         </div>
         {slider}
+        <div className="eyebrow">Workspace</div>
+        {[Sunrise, CalendarDays].map((Icon, i) => (
+          <button
+            key={i}
+            aria-pressed={personal === !!i}
+            onClick={() =>
+              choose(() => {
+                if (personal !== !!i) switchWorkspace(!!i)
+              })
+            }
+          >
+            <Icon size={17} />
+            {i ? 'Personal' : 'Demo mode'}
+            {personal === !!i && <Check size={16} />}
+          </button>
+        ))}
         <button className="secondary" onClick={() => choose(resources)}>
           <Library size={16} />
           Browse resources

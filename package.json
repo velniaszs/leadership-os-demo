@@ -1,20 +1,22 @@
 {
-  "name": "leadership-os-demo",
-  "version": "1.0.0",
+  "name": "leadership-os",
   "private": true,
   "type": "module",
   "engines": { "node": ">=24" },
   "scripts": {
     "build": "tsc --noEmit && vite build",
-    "start": "npm run build && vite preview --host 127.0.0.1 --port 4173 --strictPort",
-    "dev": "vite --host 127.0.0.1"
+    "start": "npm run build && node server/index.mjs"
   },
   "dependencies": {
+    "@azure/msal-browser": "^4.26.1",
+    "@microsoft/copilot-sdk": "2.0.10",
+    "csv-parse": "^6.1.0",
     "lucide-react": "^0.577.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
   },
   "devDependencies": {
+    "prettier": "^3.6.2",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
     "typescript": "^5.9.3",

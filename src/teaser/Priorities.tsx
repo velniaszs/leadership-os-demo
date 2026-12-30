@@ -60,7 +60,7 @@ const workflowCards: Card[] = [
     topic: 'meeting',
     source: 'Team',
     title: 'Prepare Maya’s 1:1',
-    detail: 'Review your commitments and choose two outcomes to discuss.',
+    detail: 'Review your commitments and choose two outcomes to discuss. Opens private notes.',
     due: shift(teaserDate, 1),
     priority: 'Med',
     done: false,
